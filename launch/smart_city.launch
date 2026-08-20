@@ -1,0 +1,50 @@
+<?xml version="1.0"?>
+<!--
+  Bài 2 - Smart City, Jetson AI Racer Challenge 2026.
+
+  Chạy:
+      roslaunch jetracer smart_city.launch signs:=5
+
+  Xuất phát (sau hiệu lệnh của BTC):
+      rostopic pub -1 /smart_city/start std_msgs/Bool "data: true"
+
+  Theo dõi:
+      rostopic echo /smart_city/status
+
+  Lần chạy đầu tiên sau khi đổi mô hình, TensorRT phải build engine và có thể
+  mất vài phút. Hãy chạy thử với dry_run:=true TRƯỚC giờ thi để engine được nạp
+  vào cache (notebooks/trt_cache), nếu không frame đầu của lượt thi sẽ đứng hình.
+-->
+<launch>
+  <arg name="camera"          default="true"  doc="tự khởi động csi_camera.launch" />
+  <arg name="topic"           default="/csi_cam_0/image_raw" />
+  <arg name="throttle"        default="0.18"  doc="ga cơ sở" />
+  <arg name="lookahead"       default="0.45"  doc="L_d của Pure Pursuit" />
+  <arg name="signs"           default="0"     doc="tổng số biển trên sa bàn, để ước lượng điểm" />
+  <arg name="dry_run"         default="false" doc="true = không cấp lệnh cho motor" />
+  <arg name="auto_start"      default="false" doc="true = chạy ngay, không chờ hiệu lệnh" />
+  <arg name="time_limit"      default="300.0" doc="giới hạn 05 phút/lượt" />
+  <arg name="detector_model"  default="../models/best.onnx" />
+  <arg name="lane_model"      default="../models/lane_conditioned.onnx" />
+  <arg name="log_dir"         default="./logs" />
+
+  <include file="$(find jetracer)/launch/csi_camera.launch" if="$(arg camera)">
+    <arg name="width"  value="640" />
+    <arg name="height" value="480" />
+    <arg name="fps"    value="30" />
+  </include>
+
+  <node pkg="jetracer" type="smart_city_node.py" name="smart_city" output="screen"
+        required="true">
+    <param name="topic"          value="$(arg topic)" />
+    <param name="throttle"       value="$(arg throttle)" />
+    <param name="lookahead"      value="$(arg lookahead)" />
+    <param name="signs"          value="$(arg signs)" />
+    <param name="dry_run"        value="$(arg dry_run)" />
+    <param name="auto_start"     value="$(arg auto_start)" />
+    <param name="time_limit"     value="$(arg time_limit)" />
+    <param name="detector_model" value="$(arg detector_model)" />
+    <param name="lane_model"     value="$(arg lane_model)" />
+    <param name="log_dir"        value="$(arg log_dir)" />
+  </node>
+</launch>
