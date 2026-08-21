@@ -249,8 +249,6 @@ SPEED_TRACK_WEIGHT = 0.30
 
 DETECTOR_MODEL = '../models/best.onnx'
 LANE_MODEL = '../models/lane_conditioned.onnx'
-DIRECTION_MODEL = '../models/direction_model.onnx'
-ROAD_MODEL = '../models/best_model_mobilenet.onnx'
 TRT_CACHE_DIR = './trt_cache'
 LOG_DIR = './logs'
 
