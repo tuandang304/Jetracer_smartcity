@@ -266,10 +266,17 @@ Chọn `colour_k` / `wall_dilate` cho **độ tin cậy cao** và **IQR bề r�
 
 ### (Tuỳ chọn) Mô hình quỹ đạo có điều kiện
 
-Nếu về sau có dữ liệu, `lane_model.py` vẫn giữ nguyên kiến trúc trong báo cáo
-(ResNet-18 → 512, lệnh → R³², nối lại → 544 → 256 → 10, opset 11) cùng phép thử
-**command-efficacy** ở Mục IV. Đặt `models/lane_conditioned.onnx` vào chỗ là
-`waypoints.build_waypoint_source()` tự phát hiện và dùng thay.
+`lane_model.py` giữ nguyên kiến trúc trong báo cáo (ResNet-18 → 512, lệnh → R³²,
+nối lại → 544 → 256 → 10, opset 11) cùng phép thử **command-efficacy** ở Mục IV.
+Đặt `models/lane_conditioned.onnx` vào chỗ là `waypoints.build_waypoint_source()`
+tự phát hiện và dùng thay.
+
+Dữ liệu để train lấy từ chính `data/lane_following/{free,blocked}` — 481 frame
+camera thật của sa bàn, đã đúng 224×224 — gán nhãn lại bằng `label_lane.py`
+(quy trình đầy đủ và ba cái bẫy ở Mục A4 của `HUONG_DAN_SMART_CITY.md`). Điểm
+quan trọng nhất: **ảnh `blocked` mới là nhóm chứa frame giao lộ**, và ảnh giao
+lộ phải mang từ hai nhãn lệnh trở lên, nếu không thì 32 chiều lệnh bị 512 chiều
+thị giác lấn át và xe đi thẳng qua ngã ba.
 
 ## 8. Vạch dừng cần hiệu chỉnh trên sa bàn thật
 
@@ -347,6 +354,7 @@ print(scoring.score_from_log(rows, num_signs=5))
 | `stop_line.py` | Dò vạch dừng bằng CV cổ điển + công cụ hiệu chỉnh |
 | `fsm.py` | Máy trạng thái luật giao thông, chốt lệnh tuyến đường |
 | `lane_model.py` | (Tuỳ chọn) ResNet-18 có điều kiện: model, dataset, train, xuất ONNX |
+| `label_lane.py` | (Tuỳ chọn) Gán nhãn 5 waypoint trên ảnh `data/lane_following` |
 | `waypoints.py` | Chọn nguồn waypoint (CV cổ điển / mô hình) |
 | `lane_centre.py` | **Bám làn bằng CV cổ điển — đường chính** + công cụ hiệu chỉnh |
 | `pure_pursuit.py` | Bám quỹ đạo, phương trình (7) của báo cáo |

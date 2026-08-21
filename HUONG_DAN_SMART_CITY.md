@@ -169,27 +169,61 @@ vạch và **thấp** ở frame giữa đoạn đường, rồi sửa mặc đ�
 đèn đỏ bất kể có tìm thấy vạch hay không. Vạch chỉ dùng để ghi nhận lỗi −10 điểm
 vào log phục vụ tự chấm và đối chất.
 
-## A4. (Tuỳ chọn) Huấn luyện mô hình quỹ đạo nếu về sau có dữ liệu
+## A4. (Tuỳ chọn) Huấn luyện mô hình quỹ đạo từ `data/lane_following`
 
-Bám làn cổ điển đã đủ để thi. Nếu về sau đội gán nhãn được dữ liệu quỹ đạo, mô
-hình có điều kiện trong báo cáo thường bám mượt hơn ở đoạn cong phức tạp và bỏ
-được hoàn toàn thành phần vòng hở khi rẽ.
+Bám làn cổ điển đã đủ để thi — **đừng bỏ nó đi trước khi mô hình chạy tốt hơn
+trên sa bàn thật**. Nhưng 481 ảnh trong `data/lane_following/{free,blocked}` là
+frame camera thật của sa bàn và đã ở đúng 224×224, nên gán nhãn lại được ngay.
 
-Quy trình: gán nhãn 5 waypoint mỗi ảnh cho **từng lệnh** bằng
-`T_source/jetracer/urban/label_trajectory_gui.py` (ảnh phải là 224×224), rồi:
+Nhãn `free`/`blocked` cũ (phân loại né vật cản kiểu JetBot) **không dùng tới** —
+gán nhãn lại từ đầu bằng 5 waypoint cho từng lệnh.
 
 ```bash
 cd notebooks
-python3 -m smart_city.lane_model <thư_mục_nhãn> --epochs 30 \
-        --onnx ../models/lane_conditioned.onnx
+
+# 1. Gom ảnh ra thư mục làm việc (không đụng vào data gốc)
+python3 -m smart_city.label_lane prepare
+
+# 2. Gán nhãn (--prelabel mồi sẵn waypoint bằng bộ bám làn cổ điển)
+python3 -m smart_city.label_lane label ../data/lane_waypoints --prelabel
+
+# 3. Kiểm nhãn TRƯỚC khi train
+python3 -m smart_city.label_lane stats ../data/lane_waypoints \
+        --montage /tmp/labels.png
+
+# 4. Train + xuất ONNX
+python3 -m smart_city.lane_model ../data/lane_waypoints \
+        --epochs 60 --freeze --onnx ../models/lane_conditioned.onnx
 ```
+
+### Ba cái bẫy, theo thứ tự dễ mắc
+
+**1. `blocked` mới là chỗ chứa frame giao lộ.** Ảnh `free` gần như toàn đoạn
+thẳng nên chỉ sinh được nhãn `STRAIGHT`. Ảnh `blocked` là xe đang nhìn vào mép
+sa bàn, đường cụt hoặc ngã ba — đúng những frame mà `LEFT` và `RIGHT` cho hai
+quỹ đạo khác nhau. Bỏ `blocked` đi là vứt mất toàn bộ tín hiệu điều kiện hoá.
+
+**2. Ảnh giao lộ phải gán NHIỀU lệnh.** Cùng một ảnh, bấm nhãn cho cả `LEFT` lẫn
+`RIGHT` (bấm `1`/`3` để đổi lệnh rồi bấm lại 5 điểm). `stats` in ra dòng
+`Ảnh có >=2 lệnh` — dưới 30 thì mô hình gần như chắc chắn bỏ qua lệnh và xe sẽ
+phi thẳng qua ngã ba.
+
+**3. Đừng bấm `n` nhận hết gợi ý.** `--prelabel` mồi waypoint bằng chính
+`lane_centre.py`. Nhận hết mà không nhìn thì mô hình chỉ học lại đúng bộ bám làn
+cổ điển và **không thể tốt hơn nó** — công gán nhãn coi như bỏ. Giá trị nằm ở
+những frame bạn phải sửa. Gợi ý được vẽ **màu cam** và phím `n` cố ý **không**
+lưu gợi ý chưa xác nhận; muốn nhận thì bấm `s`.
+
+`--freeze` khoá backbone tới `layer3`. Với vài trăm ảnh chụp trong đúng một căn
+phòng, 11 triệu tham số sẽ học thuộc nền cảnh chứ không học hình dạng làn — và
+val loss đẹp không phát hiện ra, vì tập val cũng chụp cùng chỗ.
 
 Cuối quá trình train sẽ in chỉ số **command-efficacy**. Dưới 0.05 nghĩa là mô
 hình bỏ qua lệnh tuyến đường — sai số waypoint trung bình không nhìn thấy được
 chế độ hỏng này, nó chỉ lộ ra khi xe phi thẳng qua giao lộ giữa lượt thi.
 
 Chỉ cần đặt file `.onnx` vào `models/`, hệ thống tự phát hiện và dùng thay cho
-bám làn cổ điển.
+bám làn cổ điển. Muốn quay lại bám làn cổ điển thì đổi tên file đi là xong.
 
 > **⚠️ torch ≥ 2.9** xuất ONNX bằng bộ xuất dynamo và bước hạ opset có thể hỏng
 > âm thầm, để lại file opset 18 trong khi JetPack chỉ đọc tới ~13. Code đã ép
@@ -428,8 +462,13 @@ python3 -m smart_city.lane_centre <thư_mục_ảnh> --montage /tmp/lane.png
 # Hiệu chỉnh vạch dừng
 python3 -m smart_city.stop_line <thư_mục_ảnh> --montage /tmp/stopline.png
 
+# Gán nhãn quỹ đạo từ data/lane_following (trên PC, xem A4)
+python3 -m smart_city.label_lane prepare
+python3 -m smart_city.label_lane label ../data/lane_waypoints --prelabel
+python3 -m smart_city.label_lane stats ../data/lane_waypoints --montage /tmp/labels.png
+
 # Huấn luyện mô hình quỹ đạo (trên PC)
-python3 -m smart_city.lane_model <thư_mục_nhãn> --epochs 30 \
+python3 -m smart_city.lane_model ../data/lane_waypoints --epochs 60 --freeze \
         --onnx ../models/lane_conditioned.onnx
 ```
 

@@ -11,7 +11,8 @@ jetracer/notebooks/road_following_B/
 .pytest_cache/
 
 # Video recordings
+*.json
+*.jpg
 *.mp4
-
 *.txt
 *.jpg

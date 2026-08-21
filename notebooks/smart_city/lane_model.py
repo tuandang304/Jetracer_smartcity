@@ -209,8 +209,15 @@ class TrajectoryDataset(object):
 # ---------------------------------------------------------------------------
 
 def train(dataset_dirs, epochs=30, batch_size=16, lr=1e-3, weights_path=None,
-          onnx_path=None, device=None, val_split=0.15):
-    """Huấn luyện (hoặc fine-tune) rồi xuất ONNX."""
+          onnx_path=None, device=None, val_split=0.15, freeze_backbone=False):
+    """Huấn luyện (hoặc fine-tune) rồi xuất ONNX.
+
+    `freeze_backbone` khoá `conv1` tới `layer3`, chỉ để `layer4` và đầu hồi quy
+    học tiếp. Dùng khi tập nhãn nhỏ (dưới ~1000 mẫu, ví dụ khi gán nhãn lại từ
+    `data/lane_following`): 11 triệu tham số trên vài trăm ảnh chụp trong đúng
+    một căn phòng thì mô hình học thuộc lòng nền cảnh chứ không học hình dạng
+    làn đường, và val loss đẹp cũng không phát hiện ra vì tập val chụp cùng chỗ.
+    """
     import torch
     import torch.nn as nn
     import torch.utils.data as torch_data
@@ -235,6 +242,13 @@ def train(dataset_dirs, epochs=30, batch_size=16, lr=1e-3, weights_path=None,
     val_loader = torch_data.DataLoader(val_set, batch_size=batch_size)
 
     model = build_model(pretrained=True).to(device)
+    if freeze_backbone:
+        # backbone = [conv1, bn1, relu, maxpool, layer1..layer4, avgpool];
+        # bỏ hai phần tử cuối lại nghĩa là layer4 vẫn học.
+        for layer in list(model.backbone.children())[:-2]:
+            for parameter in layer.parameters():
+                parameter.requires_grad = False
+        print('[model] khoá backbone tới layer3, chỉ train layer4 + đầu hồi quy.')
     if os.path.exists(weights_path):
         try:
             model.load_state_dict(torch.load(weights_path, map_location=device))
@@ -242,7 +256,10 @@ def train(dataset_dirs, epochs=30, batch_size=16, lr=1e-3, weights_path=None,
         except Exception as exc:
             print('[model] không nạp được weights (%s), train từ đầu.' % exc)
 
-    optimiser = torch.optim.Adam(model.parameters(), lr=lr)
+    optimiser = torch.optim.Adam(
+        [parameter for parameter in model.parameters() if parameter.requires_grad],
+        lr=lr,
+    )
     criterion = nn.MSELoss()
     best_val = None
 
@@ -406,6 +423,8 @@ if __name__ == '__main__':
     parser.add_argument('--lr', type=float, default=1e-3)
     parser.add_argument('--weights', default='lane_conditioned.pth')
     parser.add_argument('--onnx', default='../models/lane_conditioned.onnx')
+    parser.add_argument('--freeze', action='store_true',
+                        help='khoá backbone tới layer3 - nên bật khi tập nhãn nhỏ')
     args = parser.parse_args()
 
     train(
@@ -415,4 +434,5 @@ if __name__ == '__main__':
         lr=args.lr,
         weights_path=args.weights,
         onnx_path=args.onnx,
+        freeze_backbone=args.freeze,
     )
