@@ -1,0 +1,26 @@
+{
+  "image_path": "blocked_0edd32bc.jpg",
+  "route_command": "STRAIGHT",
+  "waypoints": [
+    [
+      108,
+      210
+    ],
+    [
+      96,
+      185
+    ],
+    [
+      91,
+      169
+    ],
+    [
+      87,
+      155
+    ],
+    [
+      84,
+      131
+    ]
+  ]
+}

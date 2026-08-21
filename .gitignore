@@ -16,3 +16,21 @@ jetracer/notebooks/road_following_B/
 *.mp4
 *.txt
 *.jpg
+
+# --- Bổ sung ---------------------------------------------------------------
+# Nhãn quỹ đạo là công gán tay hàng giờ và KHÔNG sinh lại được. Quy tắc *.json
+# ở trên nuốt mất chúng, nên phải gỡ ra tường minh.
+!data/lane_waypoints/*.json
+
+# Ảnh trong lane_waypoints chỉ là bản sao của data/lane_following, dựng lại
+# được bằng: python3 -m smart_city.label_lane prepare
+# (đã bị *.jpg ở trên chặn - ghi ra đây cho khỏi tưởng là sót)
+
+# Sản phẩm huấn luyện: to, sinh lại được từ nhãn, không thuộc về git.
+models/*.pth
+models/lane_conditioned_wip.onnx
+
+# Engine TensorRT gắn với đúng một máy + một phiên bản TRT. Chép sang máy khác
+# là vô dụng, và mỗi lần đổi .onnx lại phải build lại.
+notebooks/trt_cache/
+logs/

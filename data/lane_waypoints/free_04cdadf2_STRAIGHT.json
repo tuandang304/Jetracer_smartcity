@@ -1,0 +1,26 @@
+{
+  "image_path": "free_04cdadf2.jpg",
+  "route_command": "STRAIGHT",
+  "waypoints": [
+    [
+      142,
+      204
+    ],
+    [
+      142,
+      177
+    ],
+    [
+      146,
+      151
+    ],
+    [
+      140,
+      130
+    ],
+    [
+      136,
+      115
+    ]
+  ]
+}
